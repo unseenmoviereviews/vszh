@@ -30,33 +30,68 @@ function marks(d){return '<div class="changes">'+d.map((x,i)=>'<span title="'+ti
 function bg(face){let n=face>=18?2:3,i=face>=18?face-18:face%9;return 'background-image:url('+(face>=18?'evening.png':face>=9?'people.png':'yard.png')+');background-size:'+(101*n)+'% '+(101*n)+'%;background-position:'+(i%n/(n-1)*99+.5)+'% '+(Math.floor(i/n)/(n-1)*99+.5)+'%'}
 const done=()=>game.vals.includes(0)||game.log.length>=50
 let drag=null
+let lock=false,armed=null,held=null
+const sign=x=>x>0?'+'+x:String(x)
+function hud(side=null,actual=null){
+let n=game.log.length,ds=side===null?actual:effect(events[game.order[n]].effects[side])
+$('hud').innerHTML=game.vals.map((v,i)=>{
+let a=ds?.[i]||0,end=side===null?v:v+a,start=side===null?v-a:v
+return '<div class="meter '+(actual&&a?'flash':'')+'" title="'+titles[i]+'"><span>'+icon(i)+short[i]+'</span><div class="values"><b class="'+(end<=15?'down':'')+'">'+v+'</b><em class="'+(a>0?'up':a<0?'down':'dim')+'">'+(ds?sign(a):'')+'</em></div><div class="bar"><i style="width:'+v+'%;background:'+['#e8b366','#94c69b','#78bef0','#db9288'][i]+'"></i><u style="left:'+Math.min(start,end)+'%;width:'+Math.abs(a)+'%;background:'+(a<0?'#fe6550':'#a6ff99')+'"></u></div></div>'
+}).join('')
+}
+function tilt(dx,ready=false){
+let c=$('swipe');if(!c||done()||lock)return
+let x=Math.max(-1,Math.min(1,dx/Math.max(64,c.clientWidth*.32))),side=Math.abs(dx)<9?null:+(dx>0)
+c.style.setProperty('--dx',x*23+'%')
+c.style.setProperty('--ang',x*15+'deg')
+c.style.setProperty('--yaw',x*-12+'deg')
+let hint=$('preview'),stage=$('stage')
+stage.dataset.side=side===null?'':String(side)
+stage.classList.toggle('ready',ready)
+if(side!==armed){
+armed=side;hud(side)
+hint.textContent=side===null?'':events[game.order[game.log.length]].options[side]
+}
+$('tip').textContent=side===null?'Потяни карту в сторону':ready?'Отпусти для выбора':'Потяни дальше или верни в центр'
+}
+function clearTilt(){drag=null;held=null;if($('swipe')&&!lock){$('swipe').classList.remove('grip');tilt(0)}}
+function aim(s){
+if(lock||drag||done()||dlg.open)return
+if(armed===s)return commit(s)
+tilt(s?82:-82)
+$('tip').textContent='Повтори нажатие для выбора'
+}
+function commit(s){
+if(lock||done()||dlg.open)return
+drag=null;held=null;tilt(s?120:-120,true)
+lock=true
+let c=$('swipe');c.classList.remove('grip');c.classList.add(s?'goRight':'goLeft')
+$('stage').classList.add('away')
+$('tip').textContent='Решение принято'
+let n=game.log.length,id=game.order[n],d=effect(events[id].effects[s])
+game.vals=game.vals.map((x,k)=>x+d[k]);game.log.push({id,s,d});save()
+setTimeout(()=>{lock=false;render();window.scrollTo(0,0)},matchMedia('(prefers-reduced-motion: reduce)').matches?50:245)
+}
 function render(){
-drag=null;save()
+drag=null;armed=null;held=null;save()
 const n=game.log.length
-$('hud').innerHTML=game.vals.map((v,i)=>'<div title="'+titles[i]+'" class="meter"><div class="row"><span>'+icon(i)+short[i]+'</span><strong class="number" style="color:'+(v<=18?'#ff8977':'')+'">'+v+'</strong></div><div class="bar"><i style="width:'+v+'%;background:'+(v<=18?'#f27a67':['#e8b366','#94c69b','#78bef0','#db9288'][i])+'"></i></div></div>').join('')
+hud(null,n?game.log.at(-1).d:null)
 if(done())return result()
 let id=game.order[n],ev=events[id],guest=guests.includes(ev.face)
-$('scene').innerHTML='<div class="frame" id="swipe"><div class="face" role="img" aria-label="'+ev.name+'" style="'+bg(ev.face)+'"></div><div class="caption"><small>'+(guest?'ВИДЕОКАССЕТА  /  ЭПИЗОД':'МКР. ЮЖНЫЙ  /  '+String(id+1).padStart(3,'0'))+'</small><br><b>'+ev.name+'</b></div><div id="preview"></div></div><div class="panel"><div class="row"><span class="label">'+(guest?'На экране':id===0?'На пороге':id===1?'У подъезда':id>=20&&id<30?'Очередь':id>=40&&id<50?'На работе':id>=50&&id<60||id===19?'В дороге':id>=60&&id<70?'За покупками':'На районе')+'</span><span class="number">Ход '+(n+1)+' / 50</span></div><div class="barline"><i style="width:'+n*2+'%"></i></div><p class="story">'+ev.story+'</p><div>'+ev.options.map((o,i)=>'<button class="pick" id="b'+i+'" onclick="pick('+i+')"><b><i>'+(i?'▶':'◀')+'</i>'+o+'</b>'+marks(effect(ev.effects[i]))+'</button>').join('')+'</div></div>'
-$('news').innerHTML=local?(n?after(game.log.at(-1)):'Ты обычный парень из панельки. Дотяни до зарплаты. Смахни карточку или выбери ответ. Ноль по любой шкале — проигрыш.'):'Прогресс не сохранится. Включите локальное хранение.'
-let el=$('swipe')
-el.onpointerdown=e=>{if(e.button!==0||drag)return;el.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX}}
-el.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;let dx=e.clientX-drag.x,s=+(dx>0),on=Math.abs(dx)>16
-$('preview').innerHTML=on?ev.options[s]+marks(effect(ev.effects[s])):''
-for(let k=0;k<2;k++)$('b'+k).classList.toggle('sel',on&&s===k)}
-el.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;let dx=e.clientX-drag.x;drag=null;if(Math.abs(dx)>Math.min(58,el.clientWidth*.22))pick(+(dx>0));else cancel()}
-function cancel(){drag=null;$('preview').innerHTML='';for(let k=0;k<2;k++)$('b'+k).classList.remove('sel')}
-el.onpointercancel=cancel
+let place=guest?'На экране':id===0?'На пороге':id===1?'У подъезда':id>=20&&id<30?'Очередь':id>=40&&id<50?'На работе':id>=50&&id<60||id===19?'В дороге':id>=60&&id<70?'За покупками':'На районе'
+let face='<div class="face" role="img" aria-label="'+ev.name+'" style="'+bg(ev.face)+'"></div>'
+$('scene').innerHTML='<div class="brief"><div class="row"><span class="label">'+place+'</span><span class="number">Ход '+(n+1)+' / 50</span></div><p class="story">'+ev.story+'</p></div><div id="stage" data-side="" class="'+(guest?'guest':'')+'"><button class="dir left" aria-label="Наклонить влево" onclick="aim(0)">❮</button>'+(guest?face:'')+'<div id="swipe" class="frame"><div class="paper">'+(guest?'':face)+'<div class="caption"><small>'+(guest?'ВИДЕОКАССЕТА':'МКР. ЮЖНЫЙ')+'</small><br><b>'+ev.name+'</b></div></div></div><button class="dir right" aria-label="Наклонить вправо" onclick="aim(1)">❯</button><div id="preview" aria-live="polite"></div></div><div id="tip">Потяни карту в сторону</div>'
+$('news').innerHTML=local?(n?after(game.log.at(-1)):'Дотяни до зарплаты. Если хотя бы одна шкала опустится до нуля, игра закончится.'):'Сохранение недоступно'
+let el=$('swipe'),threshold=()=>Math.min(60,el.clientWidth*.22)
+el.onpointerdown=e=>{if(lock||e.button!==0||drag||held)return;el.setPointerCapture(e.pointerId);drag={x:e.clientX,id:e.pointerId};el.classList.add('grip');tilt(0)}
+el.onpointermove=e=>{if(drag?.id===e.pointerId){let dx=e.clientX-drag.x;tilt(dx,Math.abs(dx)>=threshold())}}
+el.onpointerup=e=>{if(drag?.id!==e.pointerId)return;let dx=e.clientX-drag.x;if(Math.abs(dx)>=threshold())commit(+(dx>0));else clearTilt()}
+el.onlostpointercapture=el.onpointercancel=()=>{if(drag)clearTilt()}
 }
 function after(r){
 let lines={0:['С площадки доносится «Мам, у него тоже нет».','В дверь постучали ещё раз. На этот раз тебе принесли макароны.'],1:['Бабушка молча достала часы. Потом достала твой запасной ключ.','На лавке выяснилось, что вы оба родились в четверг.'],17:['Диспетчер исправил год на «текущий».','Под бойлер в ванной освободили место от велосипеда.'],19:['Весь салон поучаствовал в твоей поездке.','Ты пришёл раньше маршрутки.'],25:['В обмен на динозавра выдали две левые бахилы.','Динозавр теперь живёт у тебя над монитором.'],34:['Это и правда был домофон. В синей куртке.','Ключей теперь больше, чем дверей.'],73:['У видео три просмотра. Два твоих.','Кот лёг на второй ботинок.']}
 let v=game.vals.indexOf(Math.min(...game.vals))
 return (lines[r.id]?.[r.s]||'Выбрано — «'+events[r.id].options[r.s]+'».')+(game.vals[v]<=16?' <b class="down">На исходе — '+titles[v].toLowerCase()+'.</b>':'')
-}
-function pick(s){
-if(done()||dlg.open||drag)return
-let id=game.order[game.log.length],d=effect(events[id].effects[s])
-game.vals=game.vals.map((x,k)=>x+d[k]);game.log.push({id,s,d})
-render();window.scrollTo(0,0)
 }
 const endings=[
 ['Сел на кухне и завис','В третий раз греешь один и тот же чайник. Даже мем от приятеля не хочется открывать. Берёшь паузу, ставишь телефон на беззвучный и оставляешь весь район до завтра.'],
@@ -75,12 +110,18 @@ let why=game.vals.map((x,k)=>x?'':'<h3 class="down">'+titles[k]+' · 0</h3>'+gam
 $('scene').innerHTML='<section class="panel end"><div class="label">'+(bad?'Проигрыш':'Победа')+' · '+n+' из 50</div><h2>'+t+'</h2><p class="story">'+p+'</p><div>Последний выбор — «'+events[l.id].options[l.s]+'».'+marks(l.d)+'</div>'+why+'<div class="row"><button onclick="report()">Скачать итог</button><button class="mainbtn" onclick="again()">Ещё раз</button></div></section>'
 $('news').textContent=bad?'Журнал сохранил все твои решения.':'Все 50 событий позади. В следующей партии будут другие встречи.'
 }
-function show(title,body){dlg.innerHTML='<div class="row"><h2>'+title+'</h2><button onclick="dlg.close()">Закрыть</button></div>'+body;dlg.showModal();dlg.scrollTop=0}
-function help(){show('Как играть','<p>Ты обычный парень из спального района. Впереди 50 событий из 100. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Проведи по портрету влево или вправо. Можно нажимать на ответы или стрелки клавиатуры. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
+function show(title,body){if(lock)return;clearTilt();dlg.innerHTML='<div class="row"><h2>'+title+'</h2><button onclick="dlg.close()">Закрыть</button></div>'+body;dlg.showModal();dlg.scrollTop=0}
+function help(){show('Как играть','<p>Ты обычный парень из спального района. Впереди 50 событий из 100. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Потяни карту, чтобы прочитать ответ и увидеть изменения сверху. Отпусти после подсказки или верни карту в центр для отмены. Боковая кнопка наклоняет карту, второе нажатие подтверждает выбор. На клавиатуре удерживай стрелку для просмотра, отпусти для выбора. Esc отменяет наклон. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
 function journal(){show('Журнал','<p>Пройдено '+game.log.length+' из 50</p><button onclick="report()">Сохранить TXT</button>'+game.log.map((r,i)=>'<div class="log"><small>№'+(i+1)+' · '+events[r.id].name+'</small><p>'+events[r.id].story+'</p><b>'+events[r.id].options[r.s]+'</b>'+marks(r.d)+'</div>').reverse().join(''))}
 function again(){show('Новая партия','<p>Текущий журнал заменится. Сохранить его можно перед началом новой партии.</p><div class="row"><button onclick="report()">Скачать</button><button class="mainbtn" onclick="dlg.close();game=fresh();render();window.scrollTo(0,0)">Начать заново</button></div>')}
 function report(){let a=document.createElement('a');a.download='ВСЖ — '+game.log.length+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeffВ какой стране живешь?\n',done()?outcome().join('\n'):'Партия продолжается','\n',titles.map((t,k)=>t+' '+game.vals[k]).join(' · '),'\n',game.log.map((r,i)=>(i+1)+'. '+events[r.id].story+'\n'+events[r.id].options[r.s]+' • '+r.d.map(fmt).join(' / ')).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-document.addEventListener('keydown',e=>{if(!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key))pick(+(e.key==='ArrowRight'))})
+document.addEventListener('keydown',e=>{
+if(e.repeat||dlg.open||lock||drag||done())return
+if(e.key==='Escape'){clearTilt();return}
+if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();held=e.key;tilt(e.key==='ArrowRight'?110:-110,true)}
+})
+document.addEventListener('keyup',e=>{if(held&&e.key===held)commit(+(held==='ArrowRight'))})
+window.addEventListener('blur',clearTilt)
 render()
 
 
