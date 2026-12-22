@@ -2,21 +2,14 @@ const $=id=>document.getElementById(id),dlg=$('dlg'),key='vszh.50a'
 const titles=['Моральное состояние','Деньги','Силы','Отношения'],short=['Настрой','Деньги','Силы','Близкие']
 const icons=['M12 1A11 11 0 1 1 11.99 1M6 8v3h3V8zm9 0v3h3V8zM5 14Q12 25 19 14h-3q-4 5-8 0z','M2 4h20v16H2zm3 4v8h14V8zm7 0a4 4 0 1 0 .01 0','M14 1L3 14h7l-1 9 12-13h-8z','M12 22L2 12Q-2 4 5 2Q9 1 12 6Q16 0 20 3Q25 6 22 12Z']
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+icons[k]+'"/></svg>'
-function replace(i,face,q,a,b,x,y){events[i]={face,name:face===18?'Илья Мэддисон':'Алекс Гуфовский',story:q,options:[a,b],effects:[x,y]}}
-replace(70,18,'На экране Мэддисон разбирает старую игру. Ты тоже нашёл диск «500 игр». Там одна игра и пятьсот сохранений чужого школьника.','Пройти его самый трудный уровень','Обменять диск на барахолке',[7,0,-8,3],[-3,8,-3,-2])
-replace(77,18,'После старого обзора Мэддисона соседи собирают турнир по локалке. Кабель уже протянут через дырку в стене. Ты пятый.','Тащить системник на кухню','Уступить слот и выспаться',[5,-3,-9,7],[-2,0,9,-5])
-replace(97,18,'На старом жёстком диске нашлась папка «Мэддисон». Все файлы называются «Смешное», один весит восемь гигабайт. Друзья уже выдвинулись.','Устроить вечер старых обзоров','Продать диск вместе с компьютером',[7,-6,-4,6],[-5,11,-2,-4])
-replace(85,19,'После озвучки Гуфовского приятель придумал тебе роль. В любительском переводе фильма ты будешь голосом навигатора, который вырос у гаражей.','Записать все повороты за ночь','Попросить гонорар за километр',[8,0,-10,5],[-3,9,-3,-4])
-replace(90,19,'Слушаешь Гуфовского. Звук из наушников совпал с движениями губ главы управы на телевизоре в МФЦ. В очереди просят включить погромче.','Устроить народный дубляж','Сберечь заряд и подремать',[7,0,-5,3],[-4,1,8,-4])
-replace(93,19,'Оставил на паузе перевод презентации от Гуфовского. Сосед показывает новый перфоратор. Идея для следующей озвучки пришла сама.','Снять пародию на презентацию','Отправиться с ним на халтуру',[6,-2,-6,6],[-5,10,-8,1])
-events[11].story='«Свет в окне!» На экране Симонов. В столовой над вами люстра на сорок лампочек. Горит одна. «Да-да, не удивляйтесь». Снимете обзор?'
-events[11].options=['Взять два обеда для съёмки','Снять только люстру и уйти']
-const guests=[9,10,11,12,13,18,19]
+const guests=[9,10,11,12,13,18],locals=[29,30,31,32,33,34,35]
 function shuffle(a){for(let n=a.length-1;n;n--){let r=Math.floor(Math.random()*(n+1));[a[r],a[n]]=[a[n],a[r]]}return a}
 function fresh(){
 let ids=events.map((_,i)=>i),special=shuffle(guests.slice()).map(face=>shuffle(ids.filter(i=>events[i].face===face))[0])
-let recent=shuffle(ids.slice(100,105)).slice(0,4)
-let pool=shuffle(ids.filter(i=>(i<100||i>=105)&&!guests.includes(events[i].face))).slice(0,39).concat(recent,special)
+let recent=shuffle([100,101,102,103,104,114,120]).slice(0,5)
+let neighbours=locals.map(face=>shuffle(ids.filter(i=>events[i].face===face))[0])
+let fixed=recent.concat(neighbours,special)
+let pool=shuffle(ids.filter(i=>!(i>=100&&i<=104)&&i!==114&&i!==120&&!guests.includes(events[i].face)&&!locals.includes(events[i].face))).slice(0,50-fixed.length).concat(fixed)
 shuffle(pool)
 let order=[]
 while(pool.length){
@@ -28,13 +21,15 @@ return {order,letter:Math.random()<.5?'Е':'Ш',vals:[57,68,68,55],log:[]}
 }
 let game,local=true
 try{game=JSON.parse(localStorage.getItem(key))}catch{local=false}
-if(!game?.order||game.order.length!==50)game=fresh()
+if(!game?.log?.length||!game?.order||game.order.length!==50)game=fresh()
 function save(){try{localStorage.setItem(key,JSON.stringify(game))}catch{local=false}}
 function effect(d){return d.map((x,i)=>Math.min(100,Math.max(0,game.vals[i]+x))-game.vals[i])}
 const fmt=x=>(x>0?'+':'')+x
 function marks(d){return '<div class="changes">'+d.map((x,i)=>'<span title="'+titles[i]+'" aria-label="'+titles[i]+' '+fmt(x)+'" class="'+(x>0?'up':x<0?'down':'dim')+'">'+icon(i)+' '+fmt(x)+'</span>').join('')+'</div>'}
 function story(ev){return ev.story.replace('{Б}',game.letter||'Ш')}
-function bg(face){if(face>=20)return 'background-image:url(winter.png);background-position:'+([.6,50,99.4][(face-20)%3])+'% '+[.6,50,99.4][Math.floor((face-20)/3)]+'%;'+(face===21&&game.letter==='Е'?'transform:rotate(90deg)':'')
+function bg(face){
+if(face>=29)return 'background-image:url(block.png);background-position:'+([.6,50,99.4][(face-29)%3])+'% '+[.6,50,99.4][Math.floor((face-29)/3)]+'%'
+if(face>=20)return 'background-image:url(winter.png);background-position:'+([.6,50,99.4][(face-20)%3])+'% '+[.6,50,99.4][Math.floor((face-20)/3)]+'%;'+(face===21&&game.letter==='Е'?'transform:rotate(90deg)':'')
 let n=face>=18?2:3,i=face>=18?face-18:face%9;return 'background-image:url('+(face>=18?'evening.png':face>=9?'people.png':'yard.png')+');background-size:'+(101*n)+'% '+(101*n)+'%;background-position:'+(i%n/(n-1)*99+.5)+'% '+(Math.floor(i/n)/(n-1)*99+.5)+'%'}
 const done=()=>game.vals.includes(0)||game.log.length>=50
 let drag=null
@@ -115,7 +110,7 @@ $('scene').innerHTML='<section class="panel end"><div class="label">'+(bad?'Пр
 
 }
 function show(title,body){if(lock)return;clearTilt();dlg.innerHTML='<div class="row"><h2>'+title+'</h2><button onclick="dlg.close()" aria-label="Закрыть">×</button></div>'+body;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function help(){show('Как играть','<p>Ты обычный парень из ЦХЗ, вымышленного района Челябинска. В партии 50 случайных событий из 120. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Потяни карту, чтобы прочитать ответ. Изменения появятся только после выбора. Отпусти, когда рамка станет зелёной, или верни карту в центр для отмены. Боковая кнопка наклоняет карту, второе нажатие подтверждает выбор. На клавиатуре удерживай стрелку для просмотра, отпусти для выбора. Esc отменяет наклон. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
+function help(){show('Как играть','<p>Ты обычный парень из ЦХЗ, вымышленного района Челябинска. В партии 50 случайных событий из 139. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Потяни карту, чтобы прочитать ответ. Изменения появятся только после выбора. Отпусти, когда рамка станет зелёной, или верни карту в центр для отмены. Боковая кнопка наклоняет карту, второе нажатие подтверждает выбор. На клавиатуре удерживай стрелку для просмотра, отпусти для выбора. Esc отменяет наклон. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
 function journal(){show('Журнал','<p>Пройдено '+game.log.length+' из 50</p><button onclick="report()">Сохранить TXT</button>'+game.log.map((r,i)=>'<div class="log"><small>№'+(i+1)+' · '+events[r.id].name+'</small><p>'+story(events[r.id])+'</p><b>'+events[r.id].options[r.s]+'</b>'+marks(r.d)+'</div>').reverse().join(''))}
 function again(){show('Новая партия','<p>Текущий журнал заменится. Сохранить его можно перед началом новой партии.</p><div class="row"><button onclick="report()">Скачать</button><button class="mainbtn" onclick="dlg.close();game=fresh();render();window.scrollTo(0,0)">Начать заново</button></div>')}
 function report(){let a=document.createElement('a');a.download='ВСЖ — '+game.log.length+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeffВ какой стране живешь?\n',done()?outcome().join('\n'):'Партия продолжается','\n',titles.map((t,k)=>t+' '+game.vals[k]).join(' · '),'\n',game.log.map((r,i)=>(i+1)+'. '+story(events[r.id])+'\n'+events[r.id].options[r.s]+' • '+r.d.map(fmt).join(' / ')).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -130,6 +125,13 @@ function home(){
 dlg.close();$('play').hidden=true;$('home').hidden=false
 $('start').textContent=game.log.length?(done()?'Итог':'Продолжить'):'Играть'
 $('new').hidden=!game.log.length
+}
+function music(){
+let box=$('radio'),on=box.hidden
+box.hidden=!on
+$('note').setAttribute('aria-pressed',String(on))
+$('note').title=on?'Выключить музыку':'Включить музыку'
+$('player').innerHTML=on?'<iframe title="Саундтрек YouTube" src="https://www.youtube.com/embed/fe0ADSnq9rk?autoplay=1&loop=1&playlist=fe0ADSnq9rk&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>':''
 }
 function settings(){
 show('Меню','<div class="menu"><button onclick="journal()">Журнал</button><button onclick="help()">Правила</button><button onclick="home()">На главную</button><button onclick="again()">Новая игра</button></div>')
