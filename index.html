@@ -26,11 +26,32 @@ main{width:min(94%,820px);padding:12px 0 20px}header{margin-bottom:10px}h1{font-
 @media(min-width:1100px){#preview{width:235px;top:4%;transform:none}#stage[data-side="0"] #preview{right:calc(100% + 42px);left:auto}#stage[data-side="1"] #preview{left:calc(100% + 42px)}}
 @media(max-width:790px){main{width:96%;padding:7px 0}header{margin-bottom:6px}h1{font-size:clamp(16px,4.6vw,25px)}.meter{padding:6px}.meter span,.meter:first-child span{font-size:12px}.meter .values{font-size:17px}.values em{font-size:15px}.brief{padding:9px 12px}.brief p{font-size:17px;line-height:1.22}.dir{width:39px;height:58px}.left{right:calc(100% + 11px)}.right{left:calc(100% + 11px)}#stage{--sz:min(39svh,63vw,320px);margin-top:18px}#preview{font-size:18px;padding:12px;top:2%}.notice{font-size:13px}#tip{font-size:14px}.paper{border-width:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flash .bar u{opacity:0}}
+
+[hidden],#preview:empty{display:none!important}
+#bg{background:linear-gradient(#0e17283b,#0b111a6b),url(winter.png) .5% 99.5% / 303% 303%;image-rendering:pixelated}
+#snow{position:fixed;inset:0;pointer-events:none}main{position:relative;padding:0 0 12px;width:min(96%,750px)}
+#home{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:17px}
+#home h1{font-size:clamp(42px,9vw,85px);line-height:.96;text-shadow:3px 5px #15212d,0 0 32px #111}
+#home .label{background:#111e2bea;padding:5px 12px;letter-spacing:.16em}
+.menu{display:grid;gap:7px;min-width:210px}.menu button{font-weight:bold}
+#top{display:flex;position:sticky;top:0;z-index:5;gap:3px;margin:0 0 8px;padding-top:6px}
+#gear{padding:0;width:42px;color:#f3c37b}#gear svg{width:24px;height:24px}
+#hud{flex:1;min-width:0;margin:0;position:static}.meter{padding:6px 10px}.meter .values{line-height:1}.meter span svg{height:16px;width:16px}
+.brief{padding:10px 14px}.brief p{margin:0}
+#stage{--sz:min(56svh,420px,65vw);margin-top:clamp(20px,4svh,38px)}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:6px}.caption small{order:1}
+.flash .values em{animation:pop .4s steps(5),fade .4s 1.8s forwards}
+@media(max-width:600px){#gear{width:32px}.meter{padding:5px 4px}.meter span,.meter:first-child span{font-size:11px;gap:2px}.meter span svg{width:13px;height:14px}.values em{font-size:13px}.meter .values{font-size:16px}.left{right:calc(100% + 9px)}.right{left:calc(100% + 9px)}.dir{width:34px}#stage{--sz:min(55svh,calc(96vw - 104px))}.brief{padding:9px}.caption b{font-size:18px}}
+@media(max-width:375px){.meter span svg{display:none}}
+@media(min-width:1100px){#stage[data-side="0"] #preview{right:calc(100% + 75px)}#stage[data-side="1"] #preview{left:calc(100% + 75px)}}
 </style></head><body>
-<div id="bg" aria-hidden="true"></div>
-<main><header><div><div class="sub">Спальный район &nbsp; / &nbsp; До зарплаты</div><h1>В какой стране <span>живешь?</span></h1></div><div class="btns"><button onclick="journal()">Журнал</button><button onclick="help()">Правила</button></div></header>
-<div id="hud"></div><section id="scene"></section><div id="news" class="notice" aria-live="polite"></div></main><dialog id="dlg"></dialog>
-<script src="stories.js"></script><script src="game.js?v=2"></script></body></html>
+<div id="bg" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
+<main>
+<section id="home"><div class="label">Челябинск / ЦХЗ</div><h1>В какой стране<br><span>живешь?</span></h1>
+<div class="menu"><button class="mainbtn" id="start" onclick="render()">Играть</button><button id="new" onclick="again()" hidden>Новая игра</button></div></section>
+<section id="play" hidden><div id="top"><div id="hud"></div><button id="gear" aria-label="Меню" onclick="settings()"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h4l.6 3 2 .9 2.7-1.6 2.8 3-1.7 2.5.7 1.5 2.9.5v3.5l-3 .5-.8 1.8 1.5 2.5-2.9 2.8-2.5-1.6-1.8.7-.6 3H10l-.6-3-1.8-.8-2.7 1.5-2.8-2.9 1.6-2.5-.7-1.8-3-.6v-3.6l3-.6.8-1.7-1.5-2.5 2.8-2.8 2.6 1.6 1.8-.7Z M12 8a4 4 0 1 0 .01 0"/></svg></button></div>
+<section id="scene"></section></section></main><dialog id="dlg"></dialog>
+<script src="stories.js?v=3"></script><script src="game.js?v=3"></script></body></html>
 
 
 
