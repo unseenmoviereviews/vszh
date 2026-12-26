@@ -2,14 +2,15 @@ const $=id=>document.getElementById(id),dlg=$('dlg'),key='vszh.50a'
 const titles=['Моральное состояние','Деньги','Силы','Отношения'],short=['Настрой','Деньги','Силы','Близкие']
 const icons=['M12 1A11 11 0 1 1 11.99 1M6 8v3h3V8zm9 0v3h3V8zM5 14Q12 25 19 14h-3q-4 5-8 0z','M2 4h20v16H2zm3 4v8h14V8zm7 0a4 4 0 1 0 .01 0','M14 1L3 14h7l-1 9 12-13h-8z','M12 22L2 12Q-2 4 5 2Q9 1 12 6Q16 0 20 3Q25 6 22 12Z']
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+icons[k]+'"/></svg>'
-const guests=[9,10,11,12,13,18],locals=[29,30,31,32,33,34,35]
+const guests=[9,10,11,12,13,18,39,40,41,42,43],locals=[29,30,31,32,33,34,35,44,45,46]
 function shuffle(a){for(let n=a.length-1;n;n--){let r=Math.floor(Math.random()*(n+1));[a[r],a[n]]=[a[n],a[r]]}return a}
 function fresh(){
 let ids=events.map((_,i)=>i),special=shuffle(guests.slice()).map(face=>shuffle(ids.filter(i=>events[i].face===face))[0])
 let recent=shuffle([100,101,102,103,104,114,120]).slice(0,5)
 let neighbours=locals.map(face=>shuffle(ids.filter(i=>events[i].face===face))[0])
-let fixed=recent.concat(neighbours,special)
-let pool=shuffle(ids.filter(i=>!(i>=100&&i<=104)&&i!==114&&i!==120&&!guests.includes(events[i].face)&&!locals.includes(events[i].face))).slice(0,50-fixed.length).concat(fixed)
+let street=shuffle(ids.slice(166,180)).slice(0,7)
+let fixed=recent.concat(neighbours,special,street)
+let pool=shuffle(ids.filter(i=>i<139&&!(i>=100&&i<=104)&&i!==114&&i!==120&&!guests.includes(events[i].face)&&!locals.includes(events[i].face))).slice(0,48-fixed.length).concat(fixed)
 shuffle(pool)
 let order=[]
 while(pool.length){
@@ -17,6 +18,8 @@ let j=pool.findIndex(id=>{let f=events[id].face;return f!==events[order.at(-1)]?
 if(j<0){pool=shuffle(pool.concat(order));order=[];continue}
 order.push(pool.splice(j,1)[0])
 }
+let ring=3+Math.floor(Math.random()*25)
+order.splice(ring,0,180,181)
 return {order,letter:Math.random()<.5?'Е':'Ш',vals:[57,68,68,55],log:[]}
 }
 let game,local=true
@@ -28,6 +31,7 @@ const fmt=x=>(x>0?'+':'')+x
 function marks(d){return '<div class="changes">'+d.map((x,i)=>'<span title="'+titles[i]+'" aria-label="'+titles[i]+' '+fmt(x)+'" class="'+(x>0?'up':x<0?'down':'dim')+'">'+icon(i)+' '+fmt(x)+'</span>').join('')+'</div>'}
 function story(ev){return ev.story.replace('{Б}',game.letter||'Ш')}
 function bg(face){
+if(face>=38)return 'background-image:url(retro.png);background-position:'+([.6,50,99.4][(face-38)%3])+'% '+[.6,50,99.4][Math.floor((face-38)/3)]+'%'
 if(face>=29)return 'background-image:url(block.png);background-position:'+([.6,50,99.4][(face-29)%3])+'% '+[.6,50,99.4][Math.floor((face-29)/3)]+'%'
 if(face>=20)return 'background-image:url(winter.png);background-position:'+([.6,50,99.4][(face-20)%3])+'% '+[.6,50,99.4][Math.floor((face-20)/3)]+'%;'+(face===21&&game.letter==='Е'?'transform:rotate(90deg)':'')
 let n=face>=18?2:3,i=face>=18?face-18:face%9;return 'background-image:url('+(face>=18?'evening.png':face>=9?'people.png':'yard.png')+');background-size:'+(101*n)+'% '+(101*n)+'%;background-position:'+(i%n/(n-1)*99+.5)+'% '+(Math.floor(i/n)/(n-1)*99+.5)+'%'}
@@ -72,7 +76,12 @@ let c=$('swipe');c.classList.remove('grip');c.classList.add(s?'goRight':'goLeft'
 $('stage').classList.add('away')
 
 let n=game.log.length,id=game.order[n],d=effect(events[id].effects[s])
-game.vals=game.vals.map((x,k)=>x+d[k]);game.log.push({id,s,d});save()
+game.vals=game.vals.map((x,k)=>x+d[k]);game.log.push({id,s,d})
+if(id===180&&s===1){
+game.order.splice(n+1,1)
+game.order.splice(n+4+Math.floor(Math.random()*4),0,182)
+}
+save()
 setTimeout(()=>{lock=false;render(d);window.scrollTo(0,0)},matchMedia('(prefers-reduced-motion: reduce)').matches?50:245)
 }
 function render(delta=null){
@@ -101,7 +110,7 @@ function outcome(){
 let k=game.vals.indexOf(0)
 if(k>=0)return endings[k]
 let w=game.vals.indexOf(Math.max(...game.vals))
-return [['Канал добра и позитива','Пришло зачисление. Ты взял два пакета макарон и большую бутылку кетчупа. У подъезда тебя теперь встречают словами «А соус есть?»'],['Финансовый гений района','Зарплата пришла, а от прошлой ещё что-то осталось. Соседи просят вести кружок экономики. Вход со своим чаем.'],['Проснулся до будильника','Ты выспался, успел на первую маршрутку и увидел уведомление о зарплате. Кажется, впервые за месяц у тебя свободный вечер.'],['Свой человек','На кухне все свои. Кто-то принёс пирог, кто-то починил кран. Зарплата пришла в 21:04. Ты заметил это только утром.']][w]
+return [['Канал добра и позитива','На карту упала зарплата. Ты взял два пакета макарон и большую бутылку кетчупа. У подъезда тебя теперь встречают словами «А соус есть?»'],['Финансовый гений района','Зарплата пришла, а от прошлой ещё что-то осталось. Соседи просят вести кружок экономики. Вход со своим чаем.'],['Проснулся до будильника','Ты выспался, успел на первую маршрутку и увидел уведомление о зарплате. Кажется, впервые за месяц у тебя свободный вечер.'],['Свой человек','На кухне все свои. Кто-то принёс пирог, кто-то починил кран. Зарплата пришла в 21:04. Ты заметил это только утром.']][w]
 }
 function result(){
 let n=game.log.length,l=game.log.at(-1),[t,p]=outcome(),bad=game.vals.includes(0)
@@ -110,7 +119,7 @@ $('scene').innerHTML='<section class="panel end"><div class="label">'+(bad?'Пр
 
 }
 function show(title,body){if(lock)return;clearTilt();dlg.innerHTML='<div class="row"><h2>'+title+'</h2><button onclick="dlg.close()" aria-label="Закрыть">×</button></div>'+body;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function help(){show('Как играть','<p>Ты обычный парень из ЦХЗ, вымышленного района Челябинска. В партии 50 случайных событий из 139. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Потяни карту, чтобы прочитать ответ. Изменения появятся только после выбора. Отпусти, когда рамка станет зелёной, или верни карту в центр для отмены. Боковая кнопка наклоняет карту, второе нажатие подтверждает выбор. На клавиатуре удерживай стрелку для просмотра, отпусти для выбора. Esc отменяет наклон. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
+function help(){show('Как играть','<p>Ты обычный парень из ЦХЗ, вымышленного района Челябинска. В партии 50 случайных событий из 183. До зарплаты нужно сохранить хотя бы по одной единице каждого показателя.</p>'+titles.map((l,i)=>'<div class="line">'+icon(i)+' '+l+'<small>'+game.vals[i]+' / 100</small></div>').join('')+'<p>Зелёные цифры показывают прибавку, красные — потерю. Если шкала уже заполнена, прибавить больше нельзя.</p><p>Потяни карту, чтобы прочитать ответ. Изменения появятся только после выбора. Отпусти, когда рамка станет зелёной, или верни карту в центр для отмены. Боковая кнопка наклоняет карту, второе нажатие подтверждает выбор. На клавиатуре удерживай стрелку для просмотра, отпусти для выбора. Esc отменяет наклон. Прогресс остаётся в этом браузере.</p><p>Это вымышленная дворовая комедия. Сценки с известными людьми придуманы для игры.</p><button onclick="again()">Новая партия</button>')}
 function journal(){show('Журнал','<p>Пройдено '+game.log.length+' из 50</p><button onclick="report()">Сохранить TXT</button>'+game.log.map((r,i)=>'<div class="log"><small>№'+(i+1)+' · '+events[r.id].name+'</small><p>'+story(events[r.id])+'</p><b>'+events[r.id].options[r.s]+'</b>'+marks(r.d)+'</div>').reverse().join(''))}
 function again(){show('Новая партия','<p>Текущий журнал заменится. Сохранить его можно перед началом новой партии.</p><div class="row"><button onclick="report()">Скачать</button><button class="mainbtn" onclick="dlg.close();game=fresh();render();window.scrollTo(0,0)">Начать заново</button></div>')}
 function report(){let a=document.createElement('a');a.download='ВСЖ — '+game.log.length+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeffВ какой стране живешь?\n',done()?outcome().join('\n'):'Партия продолжается','\n',titles.map((t,k)=>t+' '+game.vals[k]).join(' · '),'\n',game.log.map((r,i)=>(i+1)+'. '+story(events[r.id])+'\n'+events[r.id].options[r.s]+' • '+r.d.map(fmt).join(' / ')).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}

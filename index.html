@@ -51,14 +51,50 @@ main{width:min(94%,820px);padding:12px 0 20px}header{margin-bottom:10px}h1{font-
 #radio a{color:#ffcb7d;font-size:14px}#radio button{padding:3px 12px;margin-left:20px}
 @media(min-width:1370px){#radio{position:fixed;bottom:14px;right:12px;width:280px}}
 @media(max-width:560px){.meter span svg{display:none}#note{width:27px}#top{gap:2px}.meter{padding:5px 2px}.meter span,.meter:first-child span{font-size:10px}}
+
+#bg{background:linear-gradient(90deg,#070f22a6,transparent 72%),url(tram.png) 55% center/cover;image-rendering:auto}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#071022aa,#09132b4d 55%,#080f2090);opacity:0;transition:opacity .5s}
+body:has(#home[hidden]) #bg:after{opacity:1}
+body:has(#play[hidden]) main{width:min(86%,1340px)}
+#home{text-align:left;align-items:flex-start;gap:clamp(18px,4vh,40px)}
+#home .label{background:none;padding:0;color:#ffd499;text-shadow:1px 2px 4px #050819;display:flex;align-items:center;gap:12px;letter-spacing:.2em}
+#home .label:before{content:'';width:42px;height:5px;background:repeating-linear-gradient(110deg,#ffb44a 0 7px,transparent 7px 10px)}
+#home h1{font:1000 clamp(58px,7.7vw,132px)/.88 Impact,'Arial Black',Arial,sans-serif;letter-spacing:-.045em;transform:skew(-6deg) rotate(-2deg);color:#fff1d8;text-shadow:0 4px #ab967c,0 8px #10213c,4px 11px 0 #071128,0 15px 30px #030515a8}
+#home h1 span{color:#ffb84d;text-shadow:0 4px #c2632c,0 8px #10213c,4px 11px #071128}
+#home .menu{margin-top:10px;min-width:230px}
+.menu button,.mainbtn{border:1px solid #8c9db1;background:#101a30ed;color:#fff2df;text-align:left;font-size:18px;padding:12px 20px}
+.menu button:hover,.menu .mainbtn,.mainbtn{background:#ffbd5c;color:#111c32;border-color:#ffdd9b}
+#home button{transform:skew(-6deg);box-shadow:4px 4px #091831;text-transform:uppercase;font:bold 18px monospace;letter-spacing:.06em}
+#home button:after{content:"❯";float:right}
+#home button:hover{transform:skew(-6deg) translateX(6px);background:#ffda8c}
+#top{gap:5px;padding-top:12px;margin-bottom:10px}
+#hud{gap:4px;background:transparent;box-shadow:none}
+.meter,#note,#gear,.brief,#preview,dialog,.panel,.dir{background:linear-gradient(155deg,#203250f7,#0b162cf7);border:1px solid #96aece65;box-shadow:0 3px 0 #02071888,inset 0 1px #ffffff0d;color:#fff3e0}
+.meter{--tone:#ffc271;border-top:2px solid var(--tone)}
+.meter:nth-child(2){--tone:#9ddbaf}.meter:nth-child(3){--tone:#90ccff}.meter:nth-child(4){--tone:#ffa293}
+.meter span,.meter:first-child span{color:var(--tone);letter-spacing:.02em}
+.meter .values{margin-top:3px}.bar{height:5px}.bar i{background:var(--tone)!important}
+#gear,#note,.dir{color:#ffc477}
+.brief{border-left:3px solid #ffb35c;padding:14px 18px}
+.brief p{white-space:pre-line;line-height:1.32;text-wrap:balance}
+#stage:before,#stage:after{background:repeating-linear-gradient(45deg,#253958 0 4px,#1b2d47 4px 9px);border-color:#9eacba}
+.paper{border-color:#ffedca;box-shadow:0 15px 26px #020818aa,0 0 0 2px #111932}
+.caption{padding:45px 14px 13px;background:linear-gradient(transparent,#071127f7)}
+.caption small{background:#0d1b31cf;color:#ffd18a;border:1px solid #ffcf8377;padding:3px 6px}
+.dir{height:54px;width:43px;border-radius:50%;height:43px;line-height:1;font-size:21px}
+.dir:hover,#note:hover,#gear:hover{background:#ffbd5c;color:#172238}
+#preview{border-left:4px solid #ffc578;color:#ffda9b}
+dialog::backdrop{background:#060d1ec7;backdrop-filter:blur(4px)}
+@media(max-width:660px){#bg{background-position:72% center}#home{justify-content:space-between;padding:13svh 0 11svh;gap:12px}#home h1{font-size:clamp(47px,13vw,78px);margin-bottom:auto}#top{gap:3px;padding-top:6px}#hud{gap:2px}.brief{padding:9px 10px}.dir{width:35px;height:35px}.caption{padding:36px 8px 10px}.caption b{font-size:16px}.caption small{font-size:11px}}
+@media(max-height:680px){#stage{--sz:min(48svh,calc(96vw - 104px))}#top{padding-top:4px}.brief{padding:8px}.brief p{font-size:16px}}
 </style></head><body>
 <div id="bg" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
 <main>
-<section id="home"><div class="label">Челябинск / ЦХЗ</div><h1>В какой стране<br><span>живешь?</span></h1>
+<section id="home"><div class="label">Челябинск / ЦХЗ</div><h1>В какой<br>стране<br><span>живешь?</span></h1>
 <div class="menu"><button class="mainbtn" id="start" onclick="render()">Играть</button><button id="new" onclick="again()" hidden>Новая игра</button></div></section>
 <section id="play" hidden><div id="top"><div id="hud"></div><button id="note" title="Включить музыку" aria-label="Музыка" aria-pressed="false" onclick="music()">♪</button><button id="gear" aria-label="Меню" onclick="settings()"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h4l.6 3 2 .9 2.7-1.6 2.8 3-1.7 2.5.7 1.5 2.9.5v3.5l-3 .5-.8 1.8 1.5 2.5-2.9 2.8-2.5-1.6-1.8.7-.6 3H10l-.6-3-1.8-.8-2.7 1.5-2.8-2.9 1.6-2.5-.7-1.8-3-.6v-3.6l3-.6.8-1.7-1.5-2.5 2.8-2.8 2.6 1.6 1.8-.7Z M12 8a4 4 0 1 0 .01 0"/></svg></button></div>
 <section id="scene"></section></section></main><aside id="radio" hidden><div id="player"></div><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=fe0ADSnq9rk">YouTube ↗</a><button aria-label="Выключить музыку" onclick="music()">×</button></aside><dialog id="dlg"></dialog>
-<script src="stories.js?v=5"></script><script src="game.js?v=4"></script></body></html>
+<script src="stories.js?v=6"></script><script src="game.js?v=6"></script></body></html>
 
 
 
